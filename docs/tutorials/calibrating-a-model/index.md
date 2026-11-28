@@ -41,6 +41,9 @@ from agent_torch.core.dataloader import LoadPopulation
 # Initialize simulation
 sim = Executor(covid, pop_loader=LoadPopulation(sample))
 runner = sim.runner
+# Set calibration=False before runner.init() for Method 1 (internal parameters),
+# or calibration=True for Methods 2 and 3 (external/generator parameters)
+runner.config["simulation_metadata"]["calibration"] = False
 runner.init()
 ```
 
@@ -77,6 +80,8 @@ def execute(runner, n_steps=5):
 
 The first approach optimizes parameters that are internal to the simulation. This is useful when you want to directly optimize parameters that are part of your model's structure.
 
+> **Note:** The default `covid` configuration sets `calibration: true` in `agent_torch/models/covid/yamls/config.yaml`, which routes parameters through external `calibrate_*` tensors instead of the `nn.Parameter` entries returned by `runner.named_parameters()`. Set `calibration: false` in `config.yaml` (or set `runner.config["simulation_metadata"]["calibration"] = False` before calling `runner.init()`, as shown in Basic Setup) to compute gradients on internal parameters.
+
 ```python
 def optimize_internal_params():
     # Execute simulation and compute gradients
@@ -100,7 +105,7 @@ print("Internal parameter gradients:", gradients)
 
 ## Method 2: External Parameter Optimization
 
-The second approach involves optimizing external parameters that are fed into the simulation. This provides more flexibility in parameter management. This requires pre-setting `calibration=True`
+The second approach involves optimizing external parameters that are fed into the simulation. This provides more flexibility in parameter management. This requires pre-setting `calibration: true` in `config.yaml` (or setting `runner.config["simulation_metadata"]["calibration"] = True` before calling `runner.init()`).
 
 ```python
 def optimize_external_params():
